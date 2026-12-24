@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8">
+<title>Звіт класу з табелів</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1420);--ink:light-dark(#14202e,#e8eef6);--soft:light-dark(#52606f,#a3b1c2);--line:light-dark(#cfd8e2,#2b3a4d);--band:light-dark(#0a4f8f,#0a3763);--blue:light-dark(#0060a8,#7fc0f5);--red:light-dark(#c01f33,#ff8d99);--field:light-dark(#f1f6fb,#142133)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,44px) max(5vw,16px)}.in{max-width:1000px;margin:auto}
+h1{font-size:clamp(30px,5vw,42px);line-height:1.08;margin:0 0 8px;font-weight:700}h2{font-size:24px;line-height:1.2;margin:0}
+button,.btn{font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;min-height:44px;padding:10px 16px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--blue);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+input,textarea,select{font-family:inherit;font-size:16px;line-height:1.45;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:9px 11px;min-height:44px}
+:focus-visible{outline:3px solid #f2b632;outline-offset:2px}[hidden]{display:none!important}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:var(--band);color:#fff}.top p{margin:0 0 20px;max-width:62ch}
+#drop{border:2px dashed #ffffffa0;border-radius:10px;padding:clamp(22px,4vw,38px) 20px;text-align:center}
+#drop.over{background:#ffffff24;border-style:solid}#drop strong{display:block;font-size:21px;margin-bottom:4px}
+#drop span{display:block;margin-bottom:16px}#drop .row{justify-content:center}
+.top button{background:#fff;color:#0a4f8f;border-color:#fff}.top button.ghost{background:none;color:#fff}
+#status{margin:16px 0 0;font-weight:500}
+</style>
+<header class="band top"><div class="in">
+<h1>Звіт класу з табелів</h1>
+<p>Перетягніть табелі всього класу разом. Файли обробляються у вашому браузері й нікуди не надсилаються.</p>
+<div id="drop"><strong>Табелі у форматі Word (.docx)</strong><span>Можна кілька файлів, папку або архів .zip</span>
+<div class="row"><button id="pick">Вибрати файли</button><button id="demo" class="ghost">Показати на прикладі</button><button id="clear" class="ghost" hidden>Очистити</button></div>
+<input id="file" type="file" multiple accept=".docx,.zip" hidden></div>
+<p id="status" role="status" aria-live="polite">Табелів ще немає.</p>
+</div></header>
+
+<style>
+#set{border-bottom:1px solid var(--line);padding-block:18px}#set .row{gap:14px 28px;align-items:end}
+#set label{display:grid;gap:4px;font-size:15px;color:var(--soft)}#set .chk{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink)}.chk input{width:20px;min-height:20px;height:20px}
+#warn{margin:18px 0 0;padding:14px 16px 14px 34px;background:var(--field);border:1px solid var(--red);border-radius:6px}
+</style>
+<section class="band" id="set"><div class="in"><div class="row">
+<label>Оцінки за<select id="sem"><option value="0">І семестр</option><option value="1">ІІ семестр</option><option value="2">рік</option></select></label>
+<label id="clsL" hidden>Клас<select id="cls"></select></label>
+<label>Високий потенціал: оцінок нижче 10<select id="tol"><option value="0">жодної</option><option value="1">не більше 1</option><option value="2">не більше 2</option><option value="3">не більше 3</option></select></label>
+<label class="chk"><input id="subj" type="checkbox" checked>Дописувати предмети до низьких оцінок</label>
+</div><ul id="warn" hidden></ul></div></section>
+
+<style>
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;padding:18px 0;border-top:1px solid var(--line)}
+.f h3{font-size:16px;font-weight:500;margin:0;color:var(--soft);max-width:68ch}.f>button{grid-column:2;grid-row:1/3;align-self:start;min-width:126px;justify-content:center}
+.val{font-size:18px;font-weight:500;color:var(--blue);overflow-wrap:anywhere}.val.no{color:var(--soft);font-weight:400}.f.low .val:not(.no){color:var(--red)}
+.f textarea{width:100%;resize:vertical}.f input{width:130px}.f small{display:block;font-size:14px;color:var(--soft);font-weight:400;margin-top:4px}
+@media(max-width:560px){.f{grid-template-columns:minmax(0,1fr)}.f>button{grid-column:1;grid-row:auto;justify-self:start}}
+</style>
+<main class="band"><div class="in">
+<div class="head"><h2>Поля форми</h2><div class="row"><button id="all">Копіювати весь звіт</button><a class="btn" target="_blank" rel="noopener" href="https://docs.google.com/forms/d/e/1FAIpQLSc-18v7HdUNT1T2etuoPtr3o4lk0uR1EBycDGsk3kE9ulVB8g/viewform">Відкрити форму</a></div></div>
+<div id="form"></div>
+</div></main>
+
+<style>
+#check table{width:100%;border-collapse:collapse;margin-top:14px}#check th{text-align:start;font-size:14px;font-weight:500;color:var(--soft)}
+#check td,#check th{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}#check summary{cursor:pointer;padding:6px 0}#check .g{font-size:15px;color:var(--soft);padding-bottom:6px}
+.scroll{overflow-x:auto}.n{font-variant-numeric:tabular-nums;white-space:nowrap}.bad{color:var(--red);font-weight:600}
+#check p{color:var(--soft);margin:6px 0 0}#check button{min-height:36px;padding:6px 10px;font-size:14px;color:var(--soft)}
+@media(max-width:600px){#check thead{display:none}#check tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}#check td{border:0;padding:3px 0}#check td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
+</style>
+<section class="band" id="check" hidden><div class="in"><h2>Перевірка за учнями</h2><p>Натисніть на прізвище, щоб побачити всі оцінки з табеля.</p>
+<div class="scroll"><table><thead><tr><th>Учень</th><th>Середній бал</th><th>Кількість «10»</th><th>Оцінки нижче 10</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let kids=[],errs=[],demo=false,cur='';
+const manual={}; // те, що вчитель дописує вручну, окремо для кожного класу
+const man=()=>manual[cur]??={};
+
+// ---------- читання .docx (це zip-архів) ----------
+async function unzip(buf){
+  const v=new DataView(buf),out=[];let e=buf.byteLength-22;
+  while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw Error('це не файл .docx');
+  let p=v.getUint32(e+16,true);
+  for(let n=v.getUint16(e+10,true);n--;){
+    const m=v.getUint16(p+10,true),size=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),o=v.getUint32(p+42,true);
+    const name=new TextDecoder().decode(new Uint8Array(buf,p+46,nl));
+    out.push({name,read:async()=>{
+      const s=o+30+v.getUint16(o+26,true)+v.getUint16(o+28,true),raw=new Blob([new Uint8Array(buf,s,size)]);
+      return m?new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer():raw.arrayBuffer();
+    }});
+    p+=46+nl+v.getUint16(p+30,true)+v.getUint16(p+32,true);
+  }
+  return out;
+}
+const kidsOf=(e,n)=>[...e.children].filter(c=>c.localName===n);
+const text=e=>[...e.getElementsByTagNameNS('*','t')].map(t=>t.textContent).join('').replace(/[\s\u00a0]+/g,' ').trim();
+const SKIP=/^(предмети|інваріантна|варіативна|к-ть|кількість проп|[3з] них|підпис|рішення)/i;
+
+function parse(xml,file){
+  const doc=new DOMParser().parseFromString(xml,'application/xml'),body=doc.getElementsByTagNameNS('*','body')[0],res=[];
+  if(!body)throw Error('не вдалося прочитати вміст');
+  let ps=[];
+  for(const el of body.children){
+    if(el.localName==='p'){const t=text(el);if(t)ps.push(t);continue}
+    if(el.localName!=='tbl')continue;
+    const rows=kidsOf(el,'tr').map(r=>{const c=[];for(const tc of kidsOf(r,'tc')){
+      const g=tc.getElementsByTagNameNS('*','gridSpan')[0],span=g?+(g.getAttribute('w:val')||1):1;
+      c.push(text(tc));for(let i=1;i<span;i++)c.push('')}return c});
+    if(!/предмет/i.test(rows[0]?.[0]||''))continue;
+    const h=rows.slice(0,4).map(r=>r.findIndex(c=>/^[IІ1]$/.test(c))).find(i=>i>0)??1;
+    const marks=rows.filter(r=>r[0]&&!SKIP.test(r[0])).map(r=>({s:r[0],v:[r[h]||'',r[h+1]||'',r[h+2]||'']}));
+    const i=ps.findIndex(t=>/^\(?прізвище/i.test(t)),name=i>0?ps[i-1]:'';
+    const all=ps.join('\n'),c=all.match(/(\d{1,2})\s*[-–—]?\s*([А-ЯІЇЄҐа-яіїєґA-Z]?)\s+класу/);
+    if(!name)throw Error('не знайдено прізвище учня');
+    if(!c)throw Error('не знайдено клас');
+    res.push({name,cls:c[1]+(c[2]?'-'+c[2].toUpperCase():''),num:+c[1],marks,file});
+    ps=[];
+  }
+  if(!res.length)throw Error('не знайдено таблицю з предметами');
+  return res;
+}
+async function readFile(name,buf){
+  if(/(^|\/)(~\$|\._)/.test(name))return;
+  try{
+    const z=await unzip(buf),d=z.find(f=>f.name==='word/document.xml');
+    if(!d){
+      const inner=z.filter(f=>/\.docx$/i.test(f.name));
+      if(!inner.length)throw Error('немає файлів .docx усередині');
+      for(const f of inner)await readFile(f.name,await f.read());
+      return;
+    }
+    for(const k of parse(new TextDecoder().decode(await d.read()),name)){
+      const j=kids.findIndex(x=>x.name===k.name&&x.cls===k.cls);
+      if(j<0)kids.push(k);else{kids[j]=k;errs.push(`${k.name}: табель додано двічі, враховано останній файл.`)}
+    }
+  }catch(e){errs.push(`Файл «${name}» не прочитано: ${e.message}.`)}
+}
+async function add(files){
+  if(!files.length)return;
+  if(demo)reset();
+  errs=[];let n=0;
+  for(const f of files){
+    $('status').textContent=`Читаю ${++n} з ${files.length}…`;
+    if(/\.(docx|zip)$/i.test(f.name))await readFile(f.name,await f.arrayBuffer());
+    else errs.push(`Файл «${f.name}» пропущено: потрібен формат .docx.`);
+  }
+  draw();
+}
+function reset(){kids=[];errs=[];demo=false;cur='';for(const k in manual)delete manual[k]}
+
+// ---------- правила звіту ----------
+function calc(k,s){
+  const g=[],na=[],odd=[];
+  for(const m of k.marks){const v=m.v[s];if(!v)continue;
+    if(/^\d{1,2}$/.test(v)&&+v>=1&&+v<=12)g.push({s:m.s,v:+v});
+    else if(/^(н\s*\/?\s*а|неатест|не атест)/i.test(v))na.push(m.s);
+    else if(!/^(зарах|зв)/i.test(v))odd.push(`${m.s} («${v}»)`)}
+  const below=g.filter(x=>x.v<10),tens=g.filter(x=>x.v===10).length,ok=g.length>0&&!na.length;
+  return{k,g,na,odd,below,tens,avg:g.length?g.reduce((a,x)=>a+x.v,0)/g.length:0,
+    high:ok&&below.length<=+$('tol').value,grant:ok&&!below.length&&tens<=3,
+    cert:ok&&!below.length&&(k.num===9||k.num===11),low:g.filter(x=>x.v<=3)};
+}
+const short=n=>{const[a,...r]=n.split(' ');return a+(r.length?' '+r.slice(0,2).map(x=>x[0].toUpperCase()+'.').join(' '):'')};
+const list=(a,f=x=>short(x.k.name))=>a.map(f).join(', ');
+let data=[];
+const FIELDS=[
+  {t:'Клас',get:()=>cur},
+  {t:'Кількість учнів на кінець семестру',id:'count',num:1,get:()=>man().count??(data.length?String(data.length):''),note:'Дорівнює кількості табелів. Виправте, якщо якогось табеля бракує.'},
+  {t:'Прізвище та ініціали учнів, які прийшли протягом семестру',id:'came'},
+  {t:'Прізвища та ініціали учнів, які вибули протягом семестру',id:'left'},
+  {t:'Прізвища та ініціали ліцеїстів, які перебувають на сімейному (дистанційному) навчанні',id:'home'},
+  {t:'Прізвища та ініціали учнів, які мають високий освітній потенціал (навчаються на 10, 11 та 12)',get:()=>list(data.filter(x=>x.high))},
+  {t:'Прізвища та ініціали учнів, які претендують на стипендію імені Ю. Дрогобича (не більше трьох «10»)',get:()=>list(data.filter(x=>x.grant))},
+  {t:'Прізвища та ініціали учнів, які мають з окремих предметів низький рівень успішності (навчаються на 1, 2 та 3)',low:1,get:()=>{const a=data.filter(x=>x.low.length);
+    return $('subj').checked?a.map(x=>`${short(x.k.name)} (${x.low.map(m=>m.s+' – '+m.v).join(', ')})`).join('; '):list(a)}},
+  {t:'Прізвище та ім’я ліцеїстів (9 та 11 класи), які претендують на нагородження свідоцтвами з відзнакою (10, 11 та 12 з усіх предметів)',cert:1,get:()=>list(data.filter(x=>x.cert),x=>x.k.name.split(' ').slice(0,2).join(' '))}
+];
+const value=f=>f.get?f.get():(man()[f.id]||'').trim();
+const isCert=()=>/^(9|11)(-|$)/.test(cur);
+const blank=f=>f.cert&&!isCert()?'не стосується':'немає';
+
+// ---------- вивід ----------
+function draw(){
+  const s=+$('sem').value,classes=[...new Set(kids.map(k=>k.cls))].sort((a,b)=>a.localeCompare(b,'uk',{numeric:true}));
+  if(!classes.includes(cur))cur=classes[0]||'';
+  $('cls').innerHTML=classes.map(c=>`<option${c===cur?' selected':''}>${esc(c)}</option>`).join('');$('clsL').hidden=classes.length<2;
+  data=kids.filter(k=>k.cls===cur).sort((a,b)=>a.name.localeCompare(b.name,'uk')).map(k=>calc(k,s));
+  $('status').textContent=!kids.length?'Табелів ще немає.':(demo?'Приклад із вигаданими учнями. ':'')+`Прочитано табелів: ${kids.length}`+(classes.length>1?`, класів: ${classes.length}. Звіт показано для ${cur}.`:'.');
+  $('clear').hidden=!kids.length&&!errs.length;$('demo').hidden=kids.length>0;
+  const w=[...errs];
+  for(const x of data){
+    if(!x.g.length)w.push(`${x.k.name}: немає оцінок за вибраний період.`);
+    if(x.na.length)w.push(`${x.k.name}: не атестовано (${x.na.join(', ')}). До списків з високими оцінками не включено.`);
+    if(x.odd.length)w.push(`${x.k.name}: незрозуміла позначка – ${x.odd.join(', ')}. Не враховано.`);
+  }
+  $('warn').innerHTML=w.map(t=>`<li>${esc(t)}</li>`).join('');$('warn').hidden=!w.length;
+  $('form').innerHTML=FIELDS.map((f,i)=>{
+    const v=value(f);let b;
+    if(f.num)b=`<input id="m-${f.id}" type="number" min="0" inputmode="numeric" aria-label="${esc(f.t)}" value="${esc(v)}">`;
+    else if(f.id)b=`<textarea id="m-${f.id}" rows="1" aria-label="${esc(f.t)}" placeholder="Немає в табелі, допишіть вручну">${esc(man()[f.id]||'')}</textarea>`;
+    else b=v?esc(v):kids.length?blank(f):'Заповниться з табелів';
+    const note=f.note||(f.cert&&isCert()&&s<2?'Попередньо, за семестр. Остаточно – за всіма оцінками, що йдуть у свідоцтво.':'');
+    return `<div class="f${f.low?' low':''}"><h3>${esc(f.t)}</h3><button data-i="${i}">Копіювати</button><div class="val${v||f.id?'':' no'}">${b}${note?`<small>${esc(note)}</small>`:''}</div></div>`}).join('');
+  $('check').hidden=!data.length;
+  $('rows').innerHTML=data.map(x=>`<tr><td><details><summary>${esc(x.k.name)}</summary><div class="g">${x.k.marks.filter(m=>m.v[s]).map(m=>esc(m.s)+' – '+esc(m.v[s])).join('<br>')||'Оцінок немає'}</div></details></td><td class="n" data-l="Середній бал">${x.g.length?x.avg.toFixed(2).replace('.',','):'–'}</td><td class="n" data-l="Кількість «10»">${x.tens}</td><td data-l="Нижче 10">${x.below.map(m=>`<span${m.v<4?' class="bad"':''}>${esc(m.s)} – ${m.v}</span>`).join(', ')||'немає'}</td><td><button data-del="${kids.indexOf(x.k)}" aria-label="Прибрати ${esc(x.k.name)}">Прибрати</button></td></tr>`).join('');
+}
+async function copy(t,b){
+  let ok=true;
+  try{await navigator.clipboard.writeText(t)}catch{
+    const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();ok=document.execCommand('copy');a.remove()}
+  const was=b.dataset.t??=b.textContent;b.textContent=ok?'Скопійовано':'Не вдалося';setTimeout(()=>b.textContent=was,1400);
+}
+
+// ---------- події ----------
+$('form').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){const f=FIELDS[b.dataset.i];copy(value(f)||blank(f),b)}});
+$('form').addEventListener('input',e=>{const id=e.target.id.slice(2);if(id==='count'&&e.target.value==='')delete man().count;else man()[id]=e.target.value});
+$('all').onclick=e=>copy(FIELDS.map(f=>f.t+': '+(value(f)||blank(f))).join('\n'),e.currentTarget);
+$('rows').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){kids.splice(+b.dataset.del,1);draw()}});
+$('cls').onchange=e=>{cur=e.target.value;draw()};
+// запам'ятовуються лише налаштування, без даних учнів
+for(const id of['sem','tol','subj']){const el=$(id),p=el.type==='checkbox'?'checked':'value';
+  try{const v=localStorage.getItem('zvit-'+id);if(v!==null)el[p]=p==='checked'?v==='true':v}catch{}
+  el.onchange=()=>{try{localStorage.setItem('zvit-'+id,el[p])}catch{}draw()}}
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=[...e.target.files];e.target.value='';await add(f)};
+$('clear').onclick=()=>{reset();draw()};
+const walk=async en=>{
+  if(en.isFile)return[await new Promise((r,j)=>en.file(r,j))];
+  const rd=en.createReader(),out=[];for(let b;(b=await new Promise((r,j)=>rd.readEntries(r,j))).length;)for(const x of b)out.push(...await walk(x));
+  return out};
+addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('over')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').classList.remove('over')});
+addEventListener('drop',async e=>{e.preventDefault();$('drop').classList.remove('over');
+  const en=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry?.()).filter(Boolean),plain=[...e.dataTransfer.files];
+  let f=[];try{for(const x of en)f.push(...await walk(x))}catch{f=[]}
+  add(f.length?f:plain)});
+$('demo').onclick=()=>{reset();demo=true;
+  const S=['Алгебра','Англійська мова','Біологія','Географія','Геометрія','Інформатика','Історія України','Українська мова','Фізика','Хімія'];
+  kids=[['Барвінок Олена Ігорівна','12 11 12 11 12 12 10 11 12 11'],['Вербицький Остап Андрійович','10 10 11 10 10 12 10 11 10 10'],['Гайовий Назар Петрович','7 8 6 9 7 10 8 7 6 7'],['Дзвінка Софія Юріївна','9 11 10 10 10 11 12 11 10 10'],['Криниця Максим Олегович','3 5 4 6 2 7 5 4 3 4'],['Левада Ірина Василівна','8 9 9 10 8 11 10 9 8 9']]
+    .map(([name,g])=>({name,cls:'9-А',num:9,file:'',marks:S.map((s,i)=>({s,v:[g.split(' ')[i],'','']})).concat({s:'Фізична культура',v:['Зараховано','','']})}));
+  $('sem').value='0';draw()};
+draw();
+}
+</script></body></html>

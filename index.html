@@ -28,7 +28,7 @@ input,textarea,select{font-family:inherit;font-size:16px;line-height:1.45;color:
 </style>
 <header class="band top"><div class="in">
 <h1>Звіт класу з табелів</h1>
-<p>Перетягніть табелі всього класу разом. Файли обробляються у вашому браузері й нікуди не надсилаються.</p>
+<p>Перетягніть табелі всього класу разом. Файли обробляються у вашому браузері. До Google Форми дані потраплять, лише коли ви натиснете «Заповнити форму».</p>
 <div id="drop"><strong>Табелі у форматі Word (.docx)</strong><span>Можна кілька файлів, папку або архів .zip</span>
 <div class="row"><button id="pick">Вибрати файли</button><button id="demo" class="ghost">Показати на прикладі</button><button id="clear" class="ghost" hidden>Очистити</button></div>
 <input id="file" type="file" multiple accept=".docx,.zip" hidden></div>
@@ -37,18 +37,17 @@ input,textarea,select{font-family:inherit;font-size:16px;line-height:1.45;color:
 
 <style>
 #set{border-bottom:1px solid var(--line);padding-block:18px}#set .row{gap:14px 28px;align-items:end}
-#set label{display:grid;gap:4px;font-size:15px;color:var(--soft)}#set .chk{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink)}.chk input{width:20px;min-height:20px;height:20px}
+#set label{display:grid;gap:4px;font-size:15px;color:var(--soft)}
 #warn{margin:18px 0 0;padding:14px 16px 14px 34px;background:var(--field);border:1px solid var(--red);border-radius:6px}
 </style>
 <section class="band" id="set"><div class="in"><div class="row">
 <label>Оцінки за<select id="sem"><option value="0">І семестр</option><option value="1">ІІ семестр</option><option value="2">рік</option></select></label>
 <label id="clsL" hidden>Клас<select id="cls"></select></label>
-<label>Високий потенціал: оцінок нижче 10<select id="tol"><option value="0">жодної</option><option value="1">не більше 1</option><option value="2">не більше 2</option><option value="3">не більше 3</option></select></label>
-<label class="chk"><input id="subj" type="checkbox" checked>Дописувати предмети до низьких оцінок</label>
 </div><ul id="warn" hidden></ul></div></section>
 
 <style>
 .head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.main{background:var(--band);color:#fff;border-color:var(--band)}#goNote{margin:0 0 16px;color:var(--soft);font-size:15px;max-width:72ch}
 .f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;padding:18px 0;border-top:1px solid var(--line)}
 .f h3{font-size:16px;font-weight:500;margin:0;color:var(--soft);max-width:68ch}.f>button{grid-column:2;grid-row:1/3;align-self:start;min-width:126px;justify-content:center}
 .val{font-size:18px;font-weight:500;color:var(--blue);overflow-wrap:anywhere}.val.no{color:var(--soft);font-weight:400}.f.low .val:not(.no){color:var(--red)}
@@ -56,7 +55,8 @@ input,textarea,select{font-family:inherit;font-size:16px;line-height:1.45;color:
 @media(max-width:560px){.f{grid-template-columns:minmax(0,1fr)}.f>button{grid-column:1;grid-row:auto;justify-self:start}}
 </style>
 <main class="band"><div class="in">
-<div class="head"><h2>Поля форми</h2><div class="row"><button id="all">Копіювати весь звіт</button><a class="btn" target="_blank" rel="noopener" href="https://docs.google.com/forms/d/e/1FAIpQLSc-18v7HdUNT1T2etuoPtr3o4lk0uR1EBycDGsk3kE9ulVB8g/viewform">Відкрити форму</a></div></div>
+<div class="head"><h2>Поля форми</h2><div class="row"><button id="all">Копіювати весь звіт</button><a class="btn main" id="go" target="_blank" rel="noopener noreferrer" href="https://docs.google.com/forms/d/e/1FAIpQLSc-18v7HdUNT1T2etuoPtr3o4lk0uR1EBycDGsk3kE9ulVB8g/viewform">Відкрити форму</a></div></div>
+<p id="goNote" role="status"></p>
 <div id="form"></div>
 </div></main>
 
@@ -159,27 +159,47 @@ function calc(k,s){
     else if(!/^(зарах|зв)/i.test(v))odd.push(`${m.s} («${v}»)`)}
   const below=g.filter(x=>x.v<10),tens=g.filter(x=>x.v===10).length,ok=g.length>0&&!na.length;
   return{k,g,na,odd,below,tens,avg:g.length?g.reduce((a,x)=>a+x.v,0)/g.length:0,
-    high:ok&&below.length<=+$('tol').value,grant:ok&&!below.length&&tens<=3,
+    high:ok&&!below.length,grant:ok&&!below.length&&tens<=3,
     cert:ok&&!below.length&&(k.num===9||k.num===11),low:g.filter(x=>x.v<=3)};
 }
 const short=n=>{const[a,...r]=n.split(' ');return a+(r.length?' '+r.slice(0,2).map(x=>x[0].toUpperCase()+'.').join(' '):'')};
 const list=(a,f=x=>short(x.k.name))=>a.map(f).join(', ');
 let data=[];
 const FIELDS=[
-  {t:'Клас',get:()=>cur},
-  {t:'Кількість учнів на кінець семестру',id:'count',num:1,get:()=>man().count??(data.length?String(data.length):''),note:'Дорівнює кількості табелів. Виправте, якщо якогось табеля бракує.'},
-  {t:'Прізвище та ініціали учнів, які прийшли протягом семестру',id:'came'},
-  {t:'Прізвища та ініціали учнів, які вибули протягом семестру',id:'left'},
-  {t:'Прізвища та ініціали ліцеїстів, які перебувають на сімейному (дистанційному) навчанні',id:'home'},
-  {t:'Прізвища та ініціали учнів, які мають високий освітній потенціал (навчаються на 10, 11 та 12)',get:()=>list(data.filter(x=>x.high))},
-  {t:'Прізвища та ініціали учнів, які претендують на стипендію імені Ю. Дрогобича (не більше трьох «10»)',get:()=>list(data.filter(x=>x.grant))},
-  {t:'Прізвища та ініціали учнів, які мають з окремих предметів низький рівень успішності (навчаються на 1, 2 та 3)',low:1,get:()=>{const a=data.filter(x=>x.low.length);
-    return $('subj').checked?a.map(x=>`${short(x.k.name)} (${x.low.map(m=>m.s+' – '+m.v).join(', ')})`).join('; '):list(a)}},
-  {t:'Прізвище та ім’я ліцеїстів (9 та 11 класи), які претендують на нагородження свідоцтвами з відзнакою (10, 11 та 12 з усіх предметів)',cert:1,get:()=>list(data.filter(x=>x.cert),x=>x.k.name.split(' ').slice(0,2).join(' '))}
+  {t:'Клас',e:117957775,get:()=>cur},
+  {t:'Кількість учнів на кінець семестру',id:'count',e:2146235137,num:1,get:()=>man().count??(data.length?String(data.length):''),note:'Дорівнює кількості табелів. Виправте, якщо якогось табеля бракує.'},
+  {t:'Прізвище та ініціали учнів, які прийшли протягом семестру',id:'came',e:552134371},
+  {t:'Прізвища та ініціали учнів, які вибули протягом семестру',id:'left',e:2083597031},
+  {t:'Прізвища та ініціали ліцеїстів, які перебувають на сімейному (дистанційному) навчанні',id:'home',e:642708235},
+  {t:'Прізвища та ініціали учнів, які мають високий освітній потенціал (навчаються на 10, 11 та 12)',e:479729311,get:()=>list(data.filter(x=>x.high))},
+  {t:'Прізвища та ініціали учнів, які претендують на стипендію імені Ю. Дрогобича (не більше трьох «10»)',e:7901298,get:()=>list(data.filter(x=>x.grant))},
+  {t:'Прізвища та ініціали учнів, які мають з окремих предметів низький рівень успішності (навчаються на 1, 2 та 3)',low:1,e:460966576,get:()=>data.filter(x=>x.low.length).map(x=>`${short(x.k.name)} (${x.low.map(m=>m.s+' – '+m.v).join(', ')})`).join('; ')},
+  {t:'Прізвище та ім’я ліцеїстів (9 та 11 класи), які претендують на нагородження свідоцтвами з відзнакою (10, 11 та 12 з усіх предметів)',cert:1,e:1085292588,get:()=>list(data.filter(x=>x.cert),x=>x.k.name.split(' ').slice(0,2).join(' '))}
 ];
 const value=f=>f.get?f.get():(man()[f.id]||'').trim();
 const isCert=()=>/^(9|11)(-|$)/.test(cur);
 const blank=f=>f.cert&&!isCert()?'не стосується':'немає';
+
+// ---------- заповнена форма ----------
+const FORM='https://docs.google.com/forms/d/e/1FAIpQLSc-18v7HdUNT1T2etuoPtr3o4lk0uR1EBycDGsk3kE9ulVB8g/viewform';
+const CLASSES='5А 6А 6Б 7А 7Б 7В 8А 8Б 8В 8Г 9А 9Б 9В 9Г 10А 10Б 10В 10Г 10Д 10Е 10Є 11А 11Б 11В 11Г 11Д 11Е'.split(' ');
+const LIMIT=7000; // довші адреси Google може не прийняти
+function link(){
+  const a=$('go'),note=$('goNote');
+  if(!data.length||demo){a.href=FORM;a.textContent='Відкрити форму';note.textContent=demo?'Приклад у форму не переноситься.':'';return}
+  const c=cur.replace('-','').replace(/[ABE]/g,x=>({A:'А',B:'В',E:'Е'})[x]),miss=[];
+  let parts=FIELDS.map((f,i)=>{
+    let v=value(f);
+    if(!i){if(!CLASSES.includes(c)){miss.push('«Клас» (такого класу немає у списку форми)');return null}v=c}
+    // поля, які вчитель не заповнив, лишаються порожніми; «немає» – тільки для порахованих
+    if(!v&&(f.id||f.cert&&!isCert()))return null;
+    return{f,p:`&entry.${f.e}=`+encodeURIComponent(v||'немає')};
+  }).filter(Boolean);
+  while(parts.reduce((n,x)=>n+x.p.length,0)>LIMIT){
+    const big=parts.reduce((m,x)=>x.p.length>m.p.length?x:m);parts=parts.filter(x=>x!==big);miss.push(`«${big.f.t}» (задовгий текст, скопіюйте його кнопкою)`)}
+  a.href=FORM+'?usp=pp_url'+parts.map(x=>x.p).join('');a.textContent='Заповнити форму';
+  note.textContent='Форма відкриється вже заповненою. Перевірте відповіді й натисніть «Надіслати» самі.'+(miss.length?' Не перенесено: '+miss.join('; ')+'.':'');
+}
 
 // ---------- вивід ----------
 function draw(){
@@ -205,6 +225,7 @@ function draw(){
     return `<div class="f${f.low?' low':''}"><h3>${esc(f.t)}</h3><button data-i="${i}">Копіювати</button><div class="val${v||f.id?'':' no'}">${b}${note?`<small>${esc(note)}</small>`:''}</div></div>`}).join('');
   $('check').hidden=!data.length;
   $('rows').innerHTML=data.map(x=>`<tr><td><details><summary>${esc(x.k.name)}</summary><div class="g">${x.k.marks.filter(m=>m.v[s]).map(m=>esc(m.s)+' – '+esc(m.v[s])).join('<br>')||'Оцінок немає'}</div></details></td><td class="n" data-l="Середній бал">${x.g.length?x.avg.toFixed(2).replace('.',','):'–'}</td><td class="n" data-l="Кількість «10»">${x.tens}</td><td data-l="Нижче 10">${x.below.map(m=>`<span${m.v<4?' class="bad"':''}>${esc(m.s)} – ${m.v}</span>`).join(', ')||'немає'}</td><td><button data-del="${kids.indexOf(x.k)}" aria-label="Прибрати ${esc(x.k.name)}">Прибрати</button></td></tr>`).join('');
+  link();
 }
 async function copy(t,b){
   let ok=true;
@@ -215,14 +236,13 @@ async function copy(t,b){
 
 // ---------- події ----------
 $('form').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){const f=FIELDS[b.dataset.i];copy(value(f)||blank(f),b)}});
-$('form').addEventListener('input',e=>{const id=e.target.id.slice(2);if(id==='count'&&e.target.value==='')delete man().count;else man()[id]=e.target.value});
+$('form').addEventListener('input',e=>{const id=e.target.id.slice(2);if(id==='count'&&e.target.value==='')delete man().count;else man()[id]=e.target.value;link()});
 $('all').onclick=e=>copy(FIELDS.map(f=>f.t+': '+(value(f)||blank(f))).join('\n'),e.currentTarget);
 $('rows').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){kids.splice(+b.dataset.del,1);draw()}});
 $('cls').onchange=e=>{cur=e.target.value;draw()};
-// запам'ятовуються лише налаштування, без даних учнів
-for(const id of['sem','tol','subj']){const el=$(id),p=el.type==='checkbox'?'checked':'value';
-  try{const v=localStorage.getItem('zvit-'+id);if(v!==null)el[p]=p==='checked'?v==='true':v}catch{}
-  el.onchange=()=>{try{localStorage.setItem('zvit-'+id,el[p])}catch{}draw()}}
+// запам'ятовуються лише вибраний період, без даних учнів
+try{$('sem').value=localStorage.getItem('zvit-sem')||'0'}catch{}
+$('sem').onchange=()=>{try{localStorage.setItem('zvit-sem',$('sem').value)}catch{}draw()};
 $('pick').onclick=()=>$('file').click();
 $('file').onchange=async e=>{const f=[...e.target.files];e.target.value='';await add(f)};
 $('clear').onclick=()=>{reset();draw()};

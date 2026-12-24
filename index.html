@@ -19,7 +19,7 @@ input,textarea,select{font-family:inherit;font-size:16px;line-height:1.45;color:
 </style></head><body>
 
 <style>
-.top{background:var(--band);color:#fff}.top p{margin:0 0 20px;max-width:62ch}
+.top{background:var(--band);color:#fff}.top p{margin:0 0 20px;max-width:62ch}.top ol{margin:14px 0 10px;padding-left:1.4em;font-size:17px}.top li{padding:2px 0 2px 4px}.top li::marker{font-weight:700}
 #drop{border:2px dashed #ffffffa0;border-radius:10px;padding:clamp(22px,4vw,38px) 20px;text-align:center}
 #drop.over{background:#ffffff24;border-style:solid}#drop strong{display:block;font-size:21px;margin-bottom:4px}
 #drop span{display:block;margin-bottom:16px}#drop .row{justify-content:center}
@@ -28,7 +28,13 @@ input,textarea,select{font-family:inherit;font-size:16px;line-height:1.45;color:
 </style>
 <header class="band top"><div class="in">
 <h1>Звіт класу з табелів</h1>
-<p>Перетягніть табелі всього класу разом. Файли обробляються у вашому браузері. До Google Форми дані потраплять, лише коли ви натиснете «Заповнити форму».</p>
+<ol>
+<li>Перетягніть сюди табелі всього класу.</li>
+<li>Виберіть семестр і перевірте списки.</li>
+<li>Допишіть, хто прийшов, вибув або на сімейному навчанні.</li>
+<li>Натисніть «Заповнити форму», а у формі – «Надіслати».</li>
+</ol>
+<p>Самі табелі нікуди не надсилаються.</p>
 <div id="drop"><strong>Табелі у форматі Word (.docx)</strong><span>Можна кілька файлів, папку або архів .zip</span>
 <div class="row"><button id="pick">Вибрати файли</button><button id="demo" class="ghost">Показати на прикладі</button><button id="clear" class="ghost" hidden>Очистити</button></div>
 <input id="file" type="file" multiple accept=".docx,.zip" hidden></div>
@@ -47,7 +53,7 @@ input,textarea,select{font-family:inherit;font-size:16px;line-height:1.45;color:
 
 <style>
 .head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px}
-.main{background:var(--band);color:#fff;border-color:var(--band)}#goNote{margin:0 0 16px;color:var(--soft);font-size:15px;max-width:72ch}
+.main{background:var(--band);color:#fff;border-color:var(--band)}#go[aria-disabled=true]{opacity:.5;cursor:not-allowed}#goNote{margin:0 0 16px;color:var(--soft);font-size:15px;max-width:72ch}
 .f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;padding:18px 0;border-top:1px solid var(--line)}
 .f h3{font-size:16px;font-weight:500;margin:0;color:var(--soft);max-width:68ch}.f>button{grid-column:2;grid-row:1/3;align-self:start;min-width:126px;justify-content:center}
 .val{font-size:18px;font-weight:500;color:var(--blue);overflow-wrap:anywhere}.val.no{color:var(--soft);font-weight:400}.f.low .val:not(.no){color:var(--red)}
@@ -55,7 +61,7 @@ input,textarea,select{font-family:inherit;font-size:16px;line-height:1.45;color:
 @media(max-width:560px){.f{grid-template-columns:minmax(0,1fr)}.f>button{grid-column:1;grid-row:auto;justify-self:start}}
 </style>
 <main class="band"><div class="in">
-<div class="head"><h2>Поля форми</h2><div class="row"><button id="all">Копіювати весь звіт</button><a class="btn main" id="go" target="_blank" rel="noopener noreferrer" href="https://docs.google.com/forms/d/e/1FAIpQLSc-18v7HdUNT1T2etuoPtr3o4lk0uR1EBycDGsk3kE9ulVB8g/viewform">Відкрити форму</a></div></div>
+<div class="head"><h2>Поля форми</h2><a class="btn main" id="go" target="_blank" rel="noopener noreferrer" role="link" aria-disabled="true">Заповнити форму</a></div>
 <p id="goNote" role="status"></p>
 <div id="form"></div>
 </div></main>
@@ -186,7 +192,8 @@ const CLASSES='5А 6А 6Б 7А 7Б 7В 8А 8Б 8В 8Г 9А 9Б 9В 9Г 10А 10Б
 const LIMIT=7000; // довші адреси Google може не прийняти
 function link(){
   const a=$('go'),note=$('goNote');
-  if(!data.length||demo){a.href=FORM;a.textContent='Відкрити форму';note.textContent=demo?'Приклад у форму не переноситься.':'';return}
+  const off=!data.length||demo;a.setAttribute('aria-disabled',off);
+  if(off){a.removeAttribute('href');note.textContent=demo?'Це приклад, у форму він не переноситься. Додайте табелі свого класу.':'Спершу додайте табелі класу, і кнопка запрацює.';return}
   const c=cur.replace('-','').replace(/[ABE]/g,x=>({A:'А',B:'В',E:'Е'})[x]),miss=[];
   let parts=FIELDS.map((f,i)=>{
     let v=value(f);
@@ -197,7 +204,7 @@ function link(){
   }).filter(Boolean);
   while(parts.reduce((n,x)=>n+x.p.length,0)>LIMIT){
     const big=parts.reduce((m,x)=>x.p.length>m.p.length?x:m);parts=parts.filter(x=>x!==big);miss.push(`«${big.f.t}» (задовгий текст, скопіюйте його кнопкою)`)}
-  a.href=FORM+'?usp=pp_url'+parts.map(x=>x.p).join('');a.textContent='Заповнити форму';
+  a.href=FORM+'?usp=pp_url'+parts.map(x=>x.p).join('');
   note.textContent='Форма відкриється вже заповненою. Перевірте відповіді й натисніть «Надіслати» самі.'+(miss.length?' Не перенесено: '+miss.join('; ')+'.':'');
 }
 
@@ -237,7 +244,6 @@ async function copy(t,b){
 // ---------- події ----------
 $('form').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){const f=FIELDS[b.dataset.i];copy(value(f)||blank(f),b)}});
 $('form').addEventListener('input',e=>{const id=e.target.id.slice(2);if(id==='count'&&e.target.value==='')delete man().count;else man()[id]=e.target.value;link()});
-$('all').onclick=e=>copy(FIELDS.map(f=>f.t+': '+(value(f)||blank(f))).join('\n'),e.currentTarget);
 $('rows').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){kids.splice(+b.dataset.del,1);draw()}});
 $('cls').onchange=e=>{cur=e.target.value;draw()};
 // запам'ятовуються лише вибраний період, без даних учнів

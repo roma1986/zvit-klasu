@@ -67,14 +67,15 @@ input,textarea,select{font-family:inherit;font-size:16px;line-height:1.45;color:
 </div></main>
 
 <style>
-#check table{width:100%;border-collapse:collapse;margin-top:14px}#check th{text-align:start;font-size:14px;font-weight:500;color:var(--soft)}
-#check td,#check th{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}#check summary{cursor:pointer;padding:6px 0}#check .g{font-size:15px;color:var(--soft);padding-bottom:6px}
-.scroll{overflow-x:auto}.n{font-variant-numeric:tabular-nums;white-space:nowrap}.bad{color:var(--red);font-weight:600}
-#check p{color:var(--soft);margin:6px 0 0}#check button{min-height:36px;padding:6px 10px;font-size:14px;color:var(--soft)}
-@media(max-width:600px){#check thead{display:none}#check tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}#check td{border:0;padding:3px 0}#check td[data-l]::before{content:attr(data-l) ": ";color:var(--soft)}}
+#check p{color:var(--soft);margin:6px 0 0}#check table{width:100%;border-collapse:collapse;margin-top:14px}
+#check th{text-align:center;font-size:14px;font-weight:500;color:var(--soft);line-height:1.3}#check th:first-child{text-align:start}#check th small{display:block;font-size:13px}
+#check td,#check th{padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}.n{text-align:center;font-variant-numeric:tabular-nums}.avg{font-weight:700}.zero{color:var(--soft);opacity:.6}.bad{color:var(--red);font-weight:700}
+#check td button{border:0;background:none;color:var(--ink);font-weight:500;padding:6px 0;text-align:start;gap:10px}#check td button::before{content:"";flex:none;width:8px;height:8px;border:solid var(--blue);border-width:0 2px 2px 0;transform:rotate(-45deg)}#check td button[aria-expanded=true]::before{transform:rotate(45deg)}
+.lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px 24px;background:var(--field);border-radius:6px;padding:14px 16px;font-size:15px}.lv h4{margin:0 0 4px;font-size:15px}.lv ul{list-style:none;margin:0;padding:0}.lv li{display:flex;justify-content:space-between;gap:12px;padding:2px 0}.lv b{font-weight:600}
+@media(max-width:600px){#check thead{display:none}#check tr:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:0 16px;padding-block:8px;border-bottom:1px solid var(--line)}#check td{border:0;padding:3px 0}#check td:first-child{grid-column:1/-1}#check .n{display:flex;justify-content:space-between}#check td[data-l]::before{content:attr(data-l);color:var(--soft);font-weight:400}}
 </style>
-<section class="band" id="check" hidden><div class="in"><h2>Перевірка за учнями</h2><p>Натисніть на прізвище, щоб побачити всі оцінки з табеля.</p>
-<div class="scroll"><table><thead><tr><th>Учень</th><th>Середній бал</th><th>Кількість «10»</th><th>Оцінки нижче 10</th><th></th></tr></thead><tbody id="rows"></tbody></table></div></div></section>
+<section class="band" id="check" hidden><div class="in"><h2>Перевірка за учнями</h2><p>Від найвищого середнього бала. Натисніть на прізвище, щоб побачити оцінки за рівнями.</p>
+<table><thead><tr><th>Учень</th><th>Середній бал</th><th>Високий<small>10–12</small></th><th>Достатній<small>7–9</small></th><th>Середній<small>4–6</small></th><th>Початковий<small>1–3</small></th></tr></thead><tbody id="rows"></tbody></table></div></div></section>
 
 <script>
 {
@@ -171,6 +172,8 @@ function calc(k,s){
 const short=n=>{const[a,...r]=n.split(' ');return a+(r.length?' '+r.slice(0,2).map(x=>x[0].toUpperCase()+'.').join(' '):'')};
 const list=(a,f=x=>short(x.k.name))=>a.map(f).join(', ');
 let data=[];
+// рівні за шкалою МОН
+const LEVELS=[['Високий',10,12],['Достатній',7,9],['Середній',4,6],['Початковий',1,3]];
 const FIELDS=[
   {t:'Клас',e:117957775,get:()=>cur},
   {t:'Кількість учнів на кінець семестру',id:'count',e:2146235137,num:1,get:()=>man().count??(data.length?String(data.length):''),note:'Дорівнює кількості табелів. Виправте, якщо якогось табеля бракує.'},
@@ -231,7 +234,12 @@ function draw(){
     const note=f.note||(f.cert&&isCert()&&s<2?'Попередньо, за семестр. Остаточно – за всіма оцінками, що йдуть у свідоцтво.':'');
     return `<div class="f${f.low?' low':''}"><h3>${esc(f.t)}</h3><button data-i="${i}">Копіювати</button><div class="val${v||f.id?'':' no'}">${b}${note?`<small>${esc(note)}</small>`:''}</div></div>`}).join('');
   $('check').hidden=!data.length;
-  $('rows').innerHTML=data.map(x=>`<tr><td><details><summary>${esc(x.k.name)}</summary><div class="g">${x.k.marks.filter(m=>m.v[s]).map(m=>esc(m.s)+' – '+esc(m.v[s])).join('<br>')||'Оцінок немає'}</div></details></td><td class="n" data-l="Середній бал">${x.g.length?x.avg.toFixed(2).replace('.',','):'–'}</td><td class="n" data-l="Кількість «10»">${x.tens}</td><td data-l="Нижче 10">${x.below.map(m=>`<span${m.v<4?' class="bad"':''}>${esc(m.s)} – ${m.v}</span>`).join(', ')||'немає'}</td><td><button data-del="${kids.indexOf(x.k)}" aria-label="Прибрати ${esc(x.k.name)}">Прибрати</button></td></tr>`).join('');
+  const top=[...data].sort((a,b)=>b.avg-a.avg||a.k.name.localeCompare(b.k.name,'uk'));
+  $('rows').innerHTML=top.map((x,i)=>{
+    const lv=LEVELS.map(([n,lo,hi])=>({n,lo,hi,m:x.g.filter(m=>m.v>=lo&&m.v<=hi).sort((a,b)=>b.v-a.v)}));
+    const rest=x.k.marks.filter(m=>m.v[s]&&!x.g.some(g=>g.s===m.s)).map(m=>({s:m.s,v:m.v[s]}));
+    const box=(h,m)=>m.length?`<div><h4>${h}</h4><ul>${m.map(m=>`<li><span>${esc(m.s)}</span><b>${esc(m.v)}</b></li>`).join('')}</ul></div>`:'';
+    return `<tr><td><button aria-expanded="false" aria-controls="d-${i}">${esc(x.k.name)}</button></td><td class="n avg" data-l="Середній бал">${x.g.length?x.avg.toFixed(2).replace('.',','):'–'}</td>${lv.map(l=>`<td class="n${l.m.length?l.hi===3?' bad':'':' zero'}" data-l="${l.n}">${l.m.length}</td>`).join('')}</tr><tr id="d-${i}" hidden><td colspan="6"><div class="lv">${lv.map(l=>box(`${l.n} (${l.lo}–${l.hi})`,l.m)).join('')+box('Без бала',rest)||'Оцінок немає'}</div></td></tr>`}).join('');
   link();
 }
 async function copy(t,b){
@@ -244,7 +252,7 @@ async function copy(t,b){
 // ---------- події ----------
 $('form').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){const f=FIELDS[b.dataset.i];copy(value(f)||blank(f),b)}});
 $('form').addEventListener('input',e=>{const id=e.target.id.slice(2);if(id==='count'&&e.target.value==='')delete man().count;else man()[id]=e.target.value;link()});
-$('rows').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){kids.splice(+b.dataset.del,1);draw()}});
+$('rows').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const d=$(b.getAttribute('aria-controls'));d.hidden=!d.hidden;b.setAttribute('aria-expanded',!d.hidden)}});
 $('cls').onchange=e=>{cur=e.target.value;draw()};
 // запам'ятовуються лише вибраний період, без даних учнів
 try{$('sem').value=localStorage.getItem('zvit-sem')||'0'}catch{}
